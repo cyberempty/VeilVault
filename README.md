@@ -2,14 +2,14 @@
 
 **Encrypt files and folders with a password, and hide them inside ordinary pictures.**
 
-VeilVault is a portable Windows application that combines two complementary privacy techniques in a single window:
+VeilVault is a portable application for Windows, Linux and macOS that combines two complementary privacy techniques in a single window:
 
 * **Encryption** turns a file or an entire folder into a single `.veilvault` file that cannot be read without the password (and, optionally, a key file).
 * **Steganography** conceals a file or folder inside a normal-looking image, so that the existence of the data is not obvious to a casual observer.
 
 The two techniques can be used independently or together: content hidden inside an image can itself be encrypted, in which case even its original name and type are protected.
 
-The program is a single executable of roughly 5 MB. It requires no installation, stores no settings, does not use the network, and only writes the files that you explicitly ask it to create.
+On Windows the program is a single executable of roughly 5 MB; on Linux and macOS it is built from the included source the first time it is started (see *Installation*). It requires no installation, stores no settings, does not use the network, and only writes the files that you explicitly ask it to create.
 
 **Highlights**
 
@@ -27,29 +27,56 @@ The program is a single executable of roughly 5 MB. It requires no installation,
 
 | Requirement | Details |
 |---|---|
-| Operating system | Windows 10 or later, 64-bit |
+| Operating system | **Windows** 10 or later, 64-bit. **Linux**: a 64-bit desktop with X11 or Wayland (tested on x86_64). **macOS**: a current release, Intel or Apple silicon (not tested by the author) |
 | Graphics | A graphics driver that supports OpenGL 2.0 or newer (available on practically every PC with up-to-date drivers) |
 | Memory | 64 MiB for the key derivation (128 MiB with the *Fortress* option), plus roughly two to three times the size of the data being processed |
-| Disk space | About 6 MB for the program |
+| Disk space | About 6 MB for the program (Linux and macOS: a few hundred MB are needed temporarily to build it) |
+| Building (Linux, macOS) | The Rust toolchain from <https://rustup.rs> and a C compiler (Linux: e.g. `build-essential`; macOS: `xcode-select --install`). No other development libraries are needed |
+| File dialogs (Linux) | `xdg-desktop-portal` (present on most desktops) or `zenity`. Without either, the *Browse* buttons do nothing; paths can still be typed, pasted or dropped on the window |
 
-The graphics requirement exists because the interface is rendered with OpenGL. Some remote-desktop sessions and virtual machines do not provide it; in that case the program shows an explanatory message when it starts.
+The graphics requirement exists because the interface is rendered with OpenGL (Mesa or the vendor driver on Linux). Some remote-desktop sessions and virtual machines do not provide it; in that case the program shows an explanatory message when it starts.
 
 ## Installation
 
-VeilVault is portable. There is no installer, and nothing is added to the registry or to the system folders.
+VeilVault is portable. There is no installer, and nothing is added to the registry or to the system folders. The download contains:
 
-1. Download `VeilVault-Windows.zip`.
-2. Right-click the file and choose **Extract All...**. Do not run the program from inside the zip file.
-3. Open the extracted `VeilVault` folder. It contains:
-   * `VeilVault.exe` - the program;
-   * `README.md` - this document;
-   * `images/` - the screenshots used in this document;
-   * `source/` - the complete Rust source code.
-4. Double-click `VeilVault.exe`. You can also copy the executable to any other location, such as the Desktop or a USB drive, and run it from there.
+* `VeilVault.exe` - the program for Windows;
+* `VeilVault.sh` - the launcher for Linux and macOS;
+* `VeilVault.command` - the launcher for macOS (double-click in Finder);
+* `README.md` - this document;
+* `images/` - the screenshots used in this document;
+* `code/` - the complete Rust source code.
+
+Do not run the program from inside the zip file: extract it first.
+
+### Windows
+
+1. Right-click the downloaded zip file and choose **Extract All...**.
+2. Double-click `VeilVault.exe`. You can also copy the executable to any other location, such as the Desktop or a USB drive.
 
 **Windows SmartScreen.** The executable is not digitally signed, so on first launch Windows may display a blue *"Windows protected your PC"* window. Click **More info**, then **Run anyway**. Some antivirus products can also be cautious with unsigned programs; the full source code is included so that the program can be inspected and rebuilt.
 
-**Uninstalling.** Delete the folder. Nothing else is left on the system.
+### Linux
+
+1. Extract the zip and install Rust from <https://rustup.rs> (and a C compiler, for example `sudo apt install build-essential`).
+2. Open a terminal in the extracted folder and run `./VeilVault.sh`. If the file is not executable, run `chmod +x VeilVault.sh` first.
+3. The first start compiles the program from `code/` (a few minutes) and stores it in `bin/linux-<cpu>/`. Later starts are immediate. The program is rebuilt automatically when the source changes; `./VeilVault.sh --rebuild` forces it.
+
+The window uses Wayland when available and X11 otherwise. For the file dialogs see *System requirements*.
+
+### macOS
+
+1. Extract the zip and install Rust from <https://rustup.rs> and the Xcode command line tools (`xcode-select --install`).
+2. macOS blocks files downloaded from the internet. Open Terminal in the extracted folder and run `xattr -dr com.apple.quarantine .` once, or right-click `VeilVault.command` and choose **Open** the first time.
+3. Double-click `VeilVault.command` (or run `./VeilVault.sh`). The first start compiles the program (a few minutes) and stores it in `bin/macos-<cpu>/`. A Terminal window stays open while VeilVault runs.
+
+The macOS version has been prepared carefully but has **not been tested on a real Mac** by the author; please report any problem.
+
+### Uninstalling
+
+Delete the folder. Nothing else is left on the system.
+
+---
 
 ## Getting started
 
@@ -64,7 +91,7 @@ Three typical workflows:
 2. **Hide a file in a photo.** Open *Hide in Image*, choose the file, choose a cover photo, tick *Protect with a password*, type the password twice, and click **Hide**.
 3. **Recover hidden content.** Open *Extract from Image*, choose the image, enter the password if there is one, and click **Extract**.
 
-You can also drag a file or a folder from Windows Explorer onto the window to fill in the main field of the current page (see *Drag and drop* below).
+You can also drag a file or a folder from the file manager (Explorer, Finder, ...) onto the window to fill in the main field of the current page (see *Drag and drop* below).
 
 ---
 
@@ -298,13 +325,13 @@ A notification confirms what was extracted. The possible messages are:
 
 ## Other features
 
-**Drag and drop.** Dropping a file or folder from Windows Explorer onto the window fills in the main field of the current page: the item to encrypt or decrypt, the image to extract from, or, in *Hide in Image*, the item to hide first and then the cover image (when an image is dropped after the item to hide has been set).
+**Drag and drop.** Dropping a file or folder from the file manager onto the window fills in the main field of the current page: the item to encrypt or decrypt, the image to extract from, or, in *Hide in Image*, the item to hide first and then the cover image (when an image is dropped after the item to hide has been set).
 
 **Progress and notifications.** Operations that take time run in the background. While one is running, the interface is temporarily disabled and a spinner with a description is displayed. Results appear as notifications in the top-right corner: green for success, orange for warnings, red for errors. They disappear after a few seconds, or immediately when clicked. Detailed messages, such as the output of *Verify* or *Inspect image*, are shown in a dialog.
 
 **Safe file writing.** Output files are written to a temporary file first and renamed only when complete, so an interrupted operation never leaves a half-written result. Files and folders recovered by *Extract from Image* and folders rebuilt by *Decrypt* are never overwritten: a numbered copy is created instead. Result files whose name you choose (encrypted files, decrypted single files and hidden images) replace an existing file with the same name; the *Save* dialogs ask for confirmation, but the *Save result as* field on the *Hide in Image* page does not.
 
-**Self-test.** Running `VeilVault.exe --selftest C:\report.txt` from a command prompt executes an automatic end-to-end check (error correction, folder encryption with password and key file, wrong-password rejection, and hiding in an image with three different configurations) and writes the result to the given file. No window is shown.
+**Self-test.** Running `VeilVault.exe --selftest C:\report.txt` from a command prompt (or `./VeilVault.sh --selftest report.txt` on Linux and macOS) executes an automatic end-to-end check (error correction, folder encryption with password and key file, wrong-password rejection, and hiding in an image with three different configurations) and writes the result to the given file. No window is shown.
 
 ---
 
@@ -336,7 +363,7 @@ Practical advice:
 * The pixel method holds about three bits per pixel, so small pictures cannot hide large files.
 * A forgotten password or a lost key file cannot be recovered.
 * Hidden data does not survive recompression, resizing, cropping or format conversion of the image performed by other programs or services.
-* The program is available for Windows only.
+* Folders can only be encrypted or hidden when every name inside can be restored on any system. Linux and macOS allow names that Windows does not, so the program stops with a message that names the item when it finds one containing `: " < > | ? * \`, ending with a dot or a space, a reserved name such as `CON` or `NUL`, or two names in one folder that differ only by upper/lower case. Rename it and try again.
 
 ## Compatibility with earlier files
 
@@ -348,6 +375,9 @@ Practical advice:
 | Problem | Solution |
 |---|---|
 | Windows displays *"Windows protected your PC"* | Click **More info**, then **Run anyway**. The program is not digitally signed. |
+| Linux: the *Browse* buttons do nothing | Install `xdg-desktop-portal` with the backend for your desktop (for example `xdg-desktop-portal-gtk`), or `zenity`. Meanwhile, type or paste the path, or drop the file on the window |
+| macOS: *"cannot be opened because it is from an unidentified developer"* | Right-click `VeilVault.command`, choose **Open**; or run `xattr -dr com.apple.quarantine .` in the folder |
+| `./VeilVault.sh`: *Rust toolchain was not found* | Install Rust from <https://rustup.rs>, open a new terminal and try again |
 | The program shows a message about OpenGL | Update the graphics driver. Remote-desktop sessions and some virtual machines do not provide OpenGL; run the program on the local machine instead. |
 | *Wrong password or key file* | Check the keyboard layout and Caps Lock (use *Show password*). If a key file was used, select exactly the same file. If the file may be damaged, try *Force decrypt* (Encrypt / Decrypt page). |
 | *The image is too small for this content* | Choose a larger cover image, set *Output image size* to *Keep original size*, switch to *Appended to file*, or hide less data. |
@@ -360,29 +390,38 @@ Practical advice:
 
 ## Building from source
 
-The complete source code is in the `source` folder. It is written in Rust (edition 2024) and needs a recent stable Rust toolchain. The distributed executable was built with Rust 1.100 using the GNU toolchain, cross-compiled from Linux.
+The complete source code is in the `code` folder. It is written in Rust (edition 2024) and needs a recent stable Rust toolchain (tested with Rust 1.100). The Windows executable was built with the GNU toolchain, cross-compiled from Linux. On Linux and macOS, `VeilVault.sh` runs the build for you; to do it by hand:
+
+```
+cd code
+cargo build --release
+```
+
+The program is then `code/target/release/veilvault`. Always run `cargo` from inside `code`, because the build settings in `code/.cargo/config.toml` are read from the current folder.
 
 **Cross-compiling for Windows from Linux**
 
 ```
 rustup target add x86_64-pc-windows-gnu
 sudo apt install gcc-mingw-w64-x86-64
-cd source
+cd code
 cargo build --release --target x86_64-pc-windows-gnu
 ```
 
-The linker and static-linking options for this target are already set in `source/.cargo/config.toml`. The executable is produced in `target/x86_64-pc-windows-gnu/release/veilvault.exe`. The release profile is tuned for size (link-time optimisation, symbols stripped), while the cryptographic components are built with full speed optimisation.
+The linker and static-linking options for this target are already set in `code/.cargo/config.toml`. The executable is produced in `target/x86_64-pc-windows-gnu/release/veilvault.exe`. The release profile is tuned for size (link-time optimisation, symbols stripped), while the cryptographic components are built with full speed optimisation.
 
 **Running the automated tests**
 
 ```
-cd source
+cd code
 cargo test --release
 ```
 
-The suite contains 24 tests covering encryption round trips, wrong passwords and key files, header authentication, error correction and forced recovery, folder packing and restoration (including hostile archives with unsafe paths), both hiding methods with and without password, preservation of the transparency channel, resizing rules, and compatibility with the formats of earlier versions.
+The suite contains more than 25 tests (a few that need symbolic links or Unix file names only run on Linux and macOS) covering encryption round trips, wrong passwords and key files, header authentication, error correction and forced recovery, folder packing and restoration (including hostile archives with unsafe paths and names that could not be restored on every system), both hiding methods with and without password, preservation of the transparency channel, resizing rules, and compatibility with the formats of earlier versions.
 
 **Source layout**
+
+Paths are relative to the `code` folder.
 
 | File | Role |
 |---|---|
@@ -427,4 +466,4 @@ The body is the ChaCha20-Poly1305 encryption of `[type][name length][name][conte
 
 The hiding techniques (spread LSB embedding with a header, end-of-file marker, a single container for files and folders, and safe folder restoration) are inspired by the open-source application **Crypton**. VeilVault is an independent implementation; it contains no Crypton code, and the file formats are not compatible.
 
-VeilVault is released under the MIT License, as declared in the project metadata (`source/Cargo.toml`).
+VeilVault is released under the MIT License, as declared in the project metadata (`code/Cargo.toml`).

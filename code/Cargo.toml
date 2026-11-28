@@ -1,0 +1,59 @@
+[package]
+name = "veilvault"
+version = "3.0.0"
+edition = "2024"
+description = "VeilVault: encrypt files and folders, hide them inside pictures"
+license = "MIT"
+
+[lib]
+name = "veilvault"
+path = "src/lib.rs"
+
+[[bin]]
+name = "veilvault"
+path = "src/main.rs"
+
+[dependencies]
+argon2 = "0.6"
+chacha20poly1305 = "0.11"
+chacha20 = "0.10"
+sha2 = "0.11"
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+getrandom = "0.4"
+crc32fast = "1.5"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "webp"] }
+eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts"] }
+
+# Native open / save / folder dialogs on every platform.
+rfd = "0.18"
+
+# Linux: the window can run on X11 or on Wayland (chosen at run time).
+[target.'cfg(target_os = "linux")'.dependencies]
+eframe = { version = "0.37", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+
+[features]
+# Developer option: replace the native dialogs with a stub that reads
+# VV_PICK_FILE / VV_PICK_FOLDER / VV_SAVE_DIR (used for headless GUI tests).
+test-dialogs = []
+
+[build-dependencies]
+embed-resource = "3"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = true
+
+# the slow, memory-hard parts stay fast
+[profile.release.package.argon2]
+opt-level = 3
+[profile.release.package.blake2]
+opt-level = 3
+[profile.release.package.chacha20]
+opt-level = 3
+[profile.release.package.poly1305]
+opt-level = 3
+
+[profile.dev.package."*"]
+opt-level = 3
